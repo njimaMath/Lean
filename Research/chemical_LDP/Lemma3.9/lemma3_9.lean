@@ -205,8 +205,10 @@ lemma coordSep_lift_dropCoord {d : ℕ} (k : Fin (d + 1))
     (hv : ∀ z ∈ S, ∀ z' ∈ S, z k = z' k)
     (hcs : CoordinateSeparated (S.image (dropCoord k)) i j) :
     CoordinateSeparated S (k.succAbove i) (k.succAbove j) := by
-  intro z hz z' hz' ne; have := hcs; simp_all +decide [ CoordinateSeparated ] ;
-  specialize this _ z' rfl _ hz' rfl ( show ( dropCoord k z ) ≠ ( dropCoord k hz ) from by contrapose! ne; exact dropCoord_injective_of_eq _ ( hv _ z' _ hz' ) ne ) ; aesop;
+  intro z z' hz hz' hne
+  have hproj : dropCoord k z ≠ dropCoord k z' :=
+    fun h => hne (dropCoord_injective_of_eq k (hv z hz z' hz') h)
+  exact hcs (Finset.mem_image_of_mem _ hz) (Finset.mem_image_of_mem _ hz') hproj
 
 /-
 ============================================================

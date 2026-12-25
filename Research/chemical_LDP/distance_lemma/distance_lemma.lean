@@ -43,7 +43,7 @@ def closedSegment {n : ℕ} (x y : Point n) : Set (RPoint n) :=
   segment ℝ (toRPoint x) (toRPoint y)
 
 /-- All pairwise Euclidean distances between points on two closed segments. -/
-def segmentDistances {n : ℕ} (x y x' y' : Point n) : Set ℝ :=
+noncomputable def segmentDistances {n : ℕ} (x y x' y' : Point n) : Set ℝ :=
   (fun pq : RPoint n × RPoint n => euclideanDist pq.1 pq.2) ''
     ((closedSegment x y) ×ˢ (closedSegment x' y'))
 

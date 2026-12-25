@@ -13,14 +13,15 @@ package NjimaLean where
     ⟨`backward.isDefEq.respectTransparency.types, false⟩,
     ⟨`experimental.module, true⟩]
 
-require SYKBlueprint from "SYK_CLT/Blueprint"
+meta if (get_config? syk).isSome then do
+  require SYKBlueprint from "SYK_CLT/Blueprint"
 
-require VersoBlueprint from git
-  "https://github.com/leanprover/verso-blueprint" @ "c244a3cf56876a49cc5268709a9397b2c5aefd07"
+  require VersoBlueprint from git
+    "https://github.com/leanprover/verso-blueprint" @ "c244a3cf56876a49cc5268709a9397b2c5aefd07"
 
--- Use Blueprint's self-contained Markdown parser library on all platforms.
-require MD4Lean from git
-  "https://github.com/acmepjz/md4lean" @ "1651a1ae9f51979811c934203503a2c383c79d3e"
+  -- Use Blueprint's self-contained Markdown parser library on all platforms.
+  require MD4Lean from git
+    "https://github.com/acmepjz/md4lean" @ "1651a1ae9f51979811c934203503a2c383c79d3e"
 
 -- Keep Mathlib last so its compatible transitive revisions take precedence.
 require mathlib from git
@@ -68,13 +69,14 @@ lean_lib oriented_animal where
 -- Retain the legacy root commands while SYK keeps its own Lake project.
 -- Every alias checks the complete library, including its supporting modules.
 def buildSykLibrary : FetchM (Job Unit) := do
-  let some lib ← findLeanLib? `SYK | error "SYK library is unavailable"
-  lib.leanArts.fetch
+  let some lib ← findLeanLib? `SYK
+    | error "SYK requires the SYK_CLT checkout and `lake -Ksyk update`"
+  lib.irArts.fetch
 
 target SYK _pkg : Unit := do
   let library ← buildSykLibrary
   let some blueprint ← findLeanLib? `SYKBlueprint | error "SYK Blueprint is unavailable"
-  return library.mix (← blueprint.leanArts.fetch)
+  return library.mix (← blueprint.irArts.fetch)
 
 target Model _pkg : Unit := buildSykLibrary
 target SuperConcentration _pkg : Unit := buildSykLibrary

@@ -19,7 +19,7 @@ def OutwardSigns {d : ℕ} (z : LatticePoint d) (i : Fin d) :=
 noncomputable instance outwardSignsFintype {d : ℕ}
     (z : LatticePoint d) (i : Fin d) : Fintype (OutwardSigns z i) := by
   classical
-  exact Fintype.ofFinset
+  exact Fintype.ofFinset (p := {b : Bool | 0 ≤ boolSign b * z i})
     (Finset.univ.filter fun b : Bool => 0 ≤ boolSign b * z i) (by
     intro b
     change b ∈ Finset.univ.filter (fun b : Bool => 0 ≤ boolSign b * z i) ↔
@@ -29,7 +29,7 @@ noncomputable instance outwardSignsFintype {d : ℕ}
 noncomputable instance innerFanIndexFintype {d : ℕ}
     (z : LatticePoint d) (p : Fin d) : Fintype (InnerFanIndex z p) := by
   classical
-  exact Fintype.ofFinset
+  exact Fintype.ofFinset (p := {q : Fin d × Bool | IsOutwardDirection z q ∧ q.1 ≠ p})
     (Finset.univ.filter fun q : Fin d × Bool => IsOutwardDirection z q ∧ q.1 ≠ p) (by
       intro q
       change q ∈ Finset.univ.filter
@@ -47,8 +47,7 @@ def innerFanIndexEquivSigma {d : ℕ} (z : LatticePoint d) (p : Fin d) :
 lemma card_outwardSigns {d : ℕ} (z : LatticePoint d) (i : Fin d) :
     Fintype.card (OutwardSigns z i) = if z i = 0 then 2 else 1 := by
   classical
-  change Fintype.card {b : Bool // 0 ≤ boolSign b * z i} =
-    if z i = 0 then 2 else 1
+  unfold OutwardSigns
   rw [Fintype.card_subtype]
   by_cases hz : z i = 0
   · simp [boolSign, hz]

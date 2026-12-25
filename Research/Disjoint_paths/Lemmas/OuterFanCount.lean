@@ -13,7 +13,7 @@ noncomputable instance longOuterIndexFintype {d : ℕ}
     (y : LatticePoint d) (p : Fin d) (m : ℕ) :
     Fintype (LongOuterIndex y p m) := by
   classical
-  exact Fintype.ofFinset
+  exact Fintype.ofFinset (p := {i : Fin d | i ≠ p ∧ (m : ℤ) ≤ coordinateSign (y i) * y i})
     (Finset.univ.filter fun i : Fin d =>
       i ≠ p ∧ (m : ℤ) ≤ coordinateSign (y i) * y i) (by
         intro i
@@ -28,7 +28,7 @@ def SupportExceptIndex {d : ℕ} (y : LatticePoint d) (p : Fin d) :=
 noncomputable instance supportExceptIndexFintype {d : ℕ}
     (y : LatticePoint d) (p : Fin d) : Fintype (SupportExceptIndex y p) := by
   classical
-  exact Fintype.ofFinset
+  exact Fintype.ofFinset (p := {i : Fin d | y i ≠ 0 ∧ i ≠ p})
     (Finset.univ.filter fun i : Fin d => y i ≠ 0 ∧ i ≠ p) (by
       intro i
       change i ∈ Finset.univ.filter (fun i : Fin d => y i ≠ 0 ∧ i ≠ p) ↔
@@ -56,7 +56,7 @@ lemma card_supportExceptIndex {d : ℕ} (y : LatticePoint d) (p : Fin d)
     (hp : y p ≠ 0) :
     Fintype.card (SupportExceptIndex y p) = supportCard y - 1 := by
   classical
-  change Fintype.card {i : Fin d // y i ≠ 0 ∧ i ≠ p} = supportCard y - 1
+  unfold SupportExceptIndex
   rw [Fintype.card_subtype]
   have hfilter :
       Finset.univ.filter (fun i : Fin d => y i ≠ 0 ∧ i ≠ p) =

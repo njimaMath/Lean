@@ -1,3 +1,177 @@
+# Lean workspace update, 2026-12-25
+
+## Release selection and starting state
+
+The latest stable releases are Lean and mathlib `v4.37.1`. The official mathlib
+tag resolves to `58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf`, whose `lean-toolchain`
+specifies `leanprover/lean4:v4.37.1`. Elan installed the macOS arm64 compiler
+at commit `6be762c4573d467cf3159beda61a8e74cc269a36`.
+[Lean release](https://github.com/leanprover/lean4/releases/tag/v4.37.1),
+[mathlib release](https://github.com/leanprover-community/mathlib4/releases/tag/v4.37.1),
+[mathlib toolchain pin](https://raw.githubusercontent.com/leanprover-community/mathlib4/58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf/lean-toolchain).
+
+The initial Mac checkout had a clean Git status and no `.lake` directory. The
+root and `Research/chemical_LDP/Lemma3.9` pinned `v4.35.0`. The latest root commit
+already removed `percolation` and the `research_public` Git link. The directories
+`research_public`, `SpinGlass`, `LeanTokyo`, and `Research/TAP_ANNEALED` were
+absent. The inventory included ignored files and found no links or submodules.
+The root Lake configuration requires the local `SYK_CLT/Blueprint` package, so
+the documented `SYK_CLT` prerequisite was cloned at
+`89f791ed4546496f0ad606d9b68807024f7c2924`. There are 56 research modules in the
+root checkout, 54 SYK library modules, six Blueprint modules, and the root
+`lakefile.lean`. No generated Lean source was present in this inventory.
+During the update, `SYK_CLT` was removed from the workspace and
+`research_public` appeared as an independent Git checkout at `e2d8af0`. The
+final inventory includes 413 Lean files in `research_public`, of which 228
+are checked-in dependency sources under `chemical_LDP/Vendor`. The checkout's
+`RSAT`, generalized Latała, Perceptron, and Chemical LDP developments are
+included in the validation below.
+
+The old `v4.35.0` root environment loaded and retrieved all 9,031 cache files.
+The Disjoint Paths and Kingman modules compiled and the four direct research
+checks passed. The old oriented-animal build reproduced failures in
+`animal_comparison.lean:96` and `total_percolation.lean` including lines 96, 982,
+and 1724. The old `starconnected.lean` retry was stopped before the upgrade so
+the shared checkout could be updated. Its source hash matched the previously
+recorded `v4.35.0` run, which had errors at line 125 and elsewhere. The sources
+contain seven existing `sorry` occurrences and the existing `distance_lemma`
+axiom. The initial source hashes and validation logs are in
+`.lake/migration-2026-12-25/`.
+
+## Installation and shared dependencies
+
+Lake regenerated the root and consumer manifests. The root owns the Git pin
+`v4.37.1` and resolved commit `58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf`.
+`lake exe cache get` retrieved and unpacked all 9,211 cache files. The
+installed compiler elaborated a file importing `Mathlib` and using its finite
+sum lemmas. Each consumer has its own `.lake/build` and uses the matching Lean
+toolchain.
+
+| Consumer project | Relative mathlib path |
+| --- | --- |
+| `Research/chemical_LDP/Lemma3.9` | `../../../.lake/packages/mathlib` |
+| `research_public/chemical_LDP` | `../../.lake/packages/mathlib` |
+| `research_public/perceptronFixed/Lean` | `../../../.lake/packages/mathlib` |
+
+Chemical LDP retains its existing shared transitive package directory. The
+`mathlib` entry in its manifest is a path, and all transitive revisions in its
+manifest agree with mathlib's upstream manifest and the root manifest. The
+other two consumers have separate transitive checkouts and materialized the
+corresponding cache artifacts. `lake env lean --version` selected the same
+compiler in all four projects. Lake's editor setup resolved every inspected
+mathlib artifact to the single canonical checkout from a representative file
+in each project. No duplicate mathlib checkout required cleanup.
+
+Since `SYK_CLT` was removed during the update, the root's SYK and Blueprint
+dependencies are enabled by `-Ksyk`. The existing SYK targets are still
+declared. The optional Blueprint pin is upstream commit
+`c244a3cf56876a49cc5268709a9397b2c5aefd07`, which uses Lean `v4.37.1` and
+Verso `v4.37.0`. Its pinned MD4Lean revision builds a self-contained parser
+library. Lake checked the optional root configuration. Building the Blueprint
+requires the absent checkout.
+
+
+## Validation results
+
+| Check | Result |
+| --- | --- |
+| Root `DisjointPaths` and `KignmanSubadditiveErgodic` | Passed, including every module in these libraries. |
+| Consumer `lemma3_9` | Passed under its own Lake environment. |
+| Standalone `lemma5_4.lean`, `distance_lemma.lean`, and `swapping.lean` | Passed through `lake env lean`. Lemma 5.4 and swapping compiled with their original source bytes. |
+| Perceptron `PerceptronGibbs` | Passed as an independent library in the consumer workspace. |
+| Perceptron `PerceptronFixed2` and `PerceptronSpinGlass` | `Theorem1/Theorem.lean:1795` fails in `aesop`, with additional proof failures later in the file. `SpinGlass/KS_inequality.lean:132` reaches the elaboration heartbeat limit. Both root forwarding aliases ran the consumer and reported its failure. |
+| Root `oriented_animal` | Three files still produce errors. The baseline reproduced the `animal_comparison.lean:96` failure and failures in `total_percolation.lean`. The two consumer files of the failed oriented-animal modules remain blocked by imports. |
+| Root `RSAT` and default `RSATMain` | Blocked by failures in `Lemmas/AT/Interpolation.lean`, `Lemmas/Cavity/Interpolation.lean`, `Lemmas/GuerraTalagrand/Gaussian.lean`, `Lemmas/SmartPath/Interpolation.lean`, and `Lemmas/SpinGlass/gaussian_concentration.lean`. Diagnostics include heartbeat exhaustion, failures in continuity and measurability proofs, and arithmetic goals. |
+| Root `GeneralizedLatala` | Twenty modules compiled. `GeneralizedLatala/Coupled/Core.lean` fails on measurable finite products at lines 169 and 182, normalization at line 339, and unfolding at line 396. Eight further modules are blocked by imports. |
+| Chemical LDP `chemicalLDP`, `ChemicalLDPVerify`, and both vendor libraries | The main module and its two entry points are blocked by vendored dependencies. The failures are in `LatticeGraph.lean:114` (noncomputable dependency), `TriadicStopping.lean:24` (renamed induction alternative), and the Harris inequality modules `Harris.lean:153` and `HarrisInequality.lean:155` (type mismatches). Local proofs, including the five modules outside the default and verification import graphs, were checked separately where their imports allowed it. |
+| Root `percolation`, `FPP`, and `TAPAnnealed` | The target source directories are absent. This includes `research_public/FPP_tail/FPP_model.lean`. |
+| Root `SYK`, `Model`, `CLT`, `SuperConcentration`, `Annealed_FE`, `Universality`, and Blueprint | The local SYK checkout was removed during the update. Its build and site generation were unavailable in the final workspace. |
+
+The dated source-status table in `.lake/migration-2026-12-25/source-status.tsv`
+records the result and current SHA-256 of each available file. Compiler
+artifacts were checked against the installed compiler commit and source
+timestamps. Across 469 proof and dependency files, 222 compiled, three passed
+direct checks, 15 produced compiler errors, and 229 were blocked by imports.
+The table names the blocking imports. The earlier
+`Lean-migration-source-status.tsv` describes the 2026-11-07 migration. Existing
+proof gaps were conserved throughout the update.
+
+## Source compatibility edits
+
+The following local proof sources required edits. The changes preserve the
+statements and use the ordinary Lean kernel.
+
+| Source file | Compatibility change |
+| --- | --- |
+| `Research/Disjoint_paths/Lemmas/FanCount.lean` | Supply the subtype predicate to `Fintype.ofFinset` and preserve the existing instance in the cardinality proof. |
+| `Research/Disjoint_paths/Lemmas/OuterFanCount.lean` | Supply the subtype predicate to `Fintype.ofFinset` and preserve the existing instance in the cardinality proof. |
+| `Research/KignmanSubadditiveErgodic/KSE.lean` | Use the measurable-set constructor for `PreErgodic` and the current almost-empty-or-full lemma. |
+| `Research/chemical_LDP/Lemma3.9/lemma3_9.lean` | Apply coordinate separation to the projected pair directly after Lean stopped retaining the anonymous hypothesis through simplification. |
+| `Research/chemical_LDP/distance_lemma/distance_lemma.lean` | Mark the set of segment distances noncomputable to match the Euclidean-distance dependency. |
+| `Research/oriented_animal/animal_bound/starconnected.lean` | Register the suggestions engine required by existing `grind` calls. |
+| `Research/oriented_animal/total_percolation.lean` | Register the suggestions engine required by existing `grind` calls. |
+| `research_public/RSAT/Lemmas/AT/FixedPoint.lean` | Use continuity of real sinh and cosh and state the ratio inequality explicitly before rewriting. |
+| `research_public/RSAT/Lemmas/Cavity/Estimates.lean` | Use the current finite-sum integral or integrability names. |
+| `research_public/RSAT/Lemmas/Cavity/Interpolation.lean` | Use the typeclass evaluation lemma for sums of continuous linear maps. Use the typeclass evaluation lemma for scalar multiples of continuous linear maps. Use the typeclass evaluation lemma for the zero continuous linear map. Use `mul_apply_eq_comp` for applying a composition of linear maps. |
+| `research_public/RSAT/Lemmas/Concentration/Transport.lean` | Use the current finite-sum integral or integrability names. |
+| `research_public/RSAT/Lemmas/Gaussian/ConcreteModel.lean` | Use the current finite-sum integral or integrability names. |
+| `research_public/RSAT/Lemmas/GuerraTalagrand/Bound/Comparison.lean` | Use the current finite-sum integral or integrability names. Use the current continuity lemma for finite sums. |
+| `research_public/RSAT/Lemmas/GuerraTalagrand/Bound/Endpoint.lean` | Use the current finite-sum integral or integrability names. |
+| `research_public/RSAT/Lemmas/GuerraTalagrand/Bound/FiniteState.lean` | Use the current integrability name for finite sums. Use the typeclass evaluation lemma for sums of continuous linear maps. Use the typeclass evaluation lemma for scalar multiples of continuous linear maps. Use the typeclass evaluation lemma for subtraction of continuous linear maps. |
+| `research_public/RSAT/Lemmas/GuerraTalagrand/Bound/FiniteStep.lean` | Use the current finite-sum integral or integrability names. |
+| `research_public/RSAT/Lemmas/GuerraTalagrand/Bound/HalfCalculus.lean` | Use the current finite-sum integral or integrability names. Use the current continuity lemma for finite sums. Use the typeclass evaluation lemma for sums of continuous linear maps. Use the typeclass evaluation lemma for scalar multiples of continuous linear maps. |
+| `research_public/RSAT/Lemmas/GuerraTalagrand/Bound/HalfComparison.lean` | Use the current finite-sum integral or integrability names. Use the current continuity lemma for finite sums. |
+| `research_public/RSAT/Lemmas/GuerraTalagrand/Bound/HalfEndpoint.lean` | Use the current finite-sum integral or integrability names. Use the typeclass evaluation lemma for scalar multiples of continuous linear maps. |
+| `research_public/RSAT/Lemmas/GuerraTalagrand/Bound/HalfStep.lean` | Use the current finite-sum integral or integrability names. |
+| `research_public/RSAT/Lemmas/Price/Deriv.lean` | Use the current finite-sum integral or integrability names. Use the current continuity lemma for finite sums. |
+| `research_public/RSAT/Lemmas/Price/Key.lean` | Use the current finite-sum integral or integrability names. |
+| `research_public/RSAT/Lemmas/Price/Moments.lean` | Use the current finite-sum integral or integrability names. |
+| `research_public/RSAT/Lemmas/SmartPath/IndependentEndpoint.lean` | Use the current finite-sum integral or integrability names. |
+| `research_public/RSAT/Lemmas/SmartPath/IndependentGaussianAffineIBP.lean` | Use the current finite-sum integral or integrability names. |
+| `research_public/RSAT/Lemmas/SmartPath/Interpolation.lean` | Use the current finite-sum integral or integrability names. Use the current continuity lemma for finite sums. Use the typeclass evaluation lemma for scalar multiples of continuous linear maps. Use the current continuity lemma for finite products. |
+| `research_public/RSAT/Lemmas/SmartPath/KSInequality.lean` | Use the upstream positivity lemma for `artanh` directly. |
+| `research_public/RSAT/Lemmas/SpinGlass/Defs.lean` | Use the typeclass evaluation lemma for sums of continuous linear maps. Use the typeclass evaluation lemma for scalar multiples of continuous linear maps. Use the typeclass evaluation lemma for negation of continuous linear maps. |
+| `research_public/RSAT/Lemmas/SpinGlass/GaussianIntegrationByParts.lean` | Use the replacement for the removed real star-order module. Use the current integrability name for finite sums. |
+| `research_public/RSAT/Lemmas/SpinGlass/Gaussian_IBP_Hilbert.lean` | Use the current finite-sum integral or integrability names. Use the current continuity lemma for finite sums. Use the typeclass evaluation lemma for sums of continuous linear maps. Use the membership equivalence directly in set extensionality. |
+| `research_public/RSAT/Lemmas/SpinGlass/Replicas.lean` | Use the current finite-sum integral or integrability names. Use the typeclass evaluation lemma for sums of continuous linear maps. Use the typeclass evaluation lemma for scalar multiples of continuous linear maps. Use the current derivative lemmas for finite products. |
+| `research_public/RSAT/Lemmas/SpinGlass/gaussian_concentration.lean` | Register the suggestions engine required by existing `grind` calls. |
+| `research_public/chemical_LDP/chemicalLDP/Animals.lean` | Match the renamed strong-induction case. |
+| `research_public/chemical_LDP/chemicalLDP/CoordinateMatchings.lean` | Match the renamed strong-induction case. |
+| `research_public/chemical_LDP/chemicalLDP/Kingman.lean` | Pass the pointwise set inclusion to the almost-everywhere relation explicitly. |
+| `research_public/chemical_LDP/chemicalLDP/Limits.lean` | Match the renamed strong-induction case. |
+| `research_public/chemical_LDP/chemicalLDP/ReturnTimes.lean` | Build the almost-everywhere set equality by rewriting with strict invariance. |
+| `research_public/generalizedLatala/GeneralizedLatala/Consequences.lean` | Use the current finite-sum integral or integrability names. Use the current continuity lemma for finite sums. Use the current continuity lemma for finite products. |
+| `research_public/generalizedLatala/GeneralizedLatala/Coupled/GaussianIBP.lean` | Use the typeclass evaluation lemma for scalar multiples of continuous linear maps. |
+| `research_public/generalizedLatala/GeneralizedLatala/Endpoint/Estimates.lean` | Specify the integrand before elaborating the finite-product continuity lemma. Use the current finite-sum integral or integrability names. Use the current continuity lemma for finite sums. Use the current continuity lemma for finite products. |
+| `research_public/generalizedLatala/GeneralizedLatala/Endpoint/GaussianAffineIBP.lean` | Use the current finite-sum integral or integrability names. |
+| `research_public/generalizedLatala/GeneralizedLatala/Endpoint/Independent.lean` | Use the current finite-sum integral or integrability names. |
+| `research_public/generalizedLatala/GeneralizedLatala/Interpolation/Pressure.lean` | Use the current integrability name for finite sums and register the suggestions engine for the existing `grind` call. |
+| `research_public/generalizedLatala/GeneralizedLatala/Interpolation/QuadraticCoupling.lean` | Use the current continuity lemma for finite sums. Use the current continuity lemma for finite products. |
+| `research_public/generalizedLatala/SpinGlass/Core/Defs.lean` | Use the typeclass evaluation lemma for sums of continuous linear maps. Use the typeclass evaluation lemma for scalar multiples of continuous linear maps. Use the typeclass evaluation lemma for negation of continuous linear maps. |
+| `research_public/generalizedLatala/SpinGlass/Inequalities/KearnsSaul.lean` | Use the upstream positivity lemma for `artanh` directly. |
+| `research_public/generalizedLatala/SpinGlass/Mathlib/MeasureTheory/ParametricDominatedConvergence.lean` | Use the replacement for the removed real star-order module. |
+| `research_public/generalizedLatala/SpinGlass/Mathlib/ParametricDominatedConvergence.lean` | Use the replacement for the removed real star-order module. |
+| `research_public/generalizedLatala/SpinGlass/Mathlib/Probability/Distributions/GaussianIntegrationByParts.lean` | Use the replacement for the removed real star-order module. Use the current integrability name for finite sums. |
+| `research_public/generalizedLatala/SpinGlass/Mathlib/Probability/Distributions/Gaussian_IBP_Hilbert.lean` | Use the current finite-sum integral or integrability names. Use the current continuity lemma for finite sums. Use the typeclass evaluation lemma for sums of continuous linear maps. Use the membership equivalence directly in set extensionality. |
+| `research_public/generalizedLatala/SpinGlass/Replica/Replicas.lean` | Use the current finite-sum integral or integrability names. Use the typeclass evaluation lemma for sums of continuous linear maps. Use the typeclass evaluation lemma for scalar multiples of continuous linear maps. Use the current derivative lemmas for finite products. |
+| `research_public/perceptronFixed/Lean/GibbsMeasure/Prereqs/Kernel/CondExp.lean` | Use the replacement for the removed real star-order module. |
+| `research_public/perceptronFixed/Lean/GibbsMeasure/Prereqs/Kernel/Proper.lean` | Use `ofReal_norm`, the current name for the extended-norm equality. |
+| `research_public/perceptronFixed/Lean/GibbsMeasure/Specification/ChoquetLaw.lean` | Use membership for `Set` and mark the range of the noncomputable generating sequence noncomputable. |
+| `research_public/perceptronFixed/Lean/GibbsMeasure/Specification/Existence.lean` | Use `ProbabilityMeasure.continuous_integral` with its positional test function argument. |
+| `research_public/perceptronFixed/Lean/Prop_A_P/Prop_A_P.lean` | Use `NNReal` extensionality and explicitly turn interval membership into a strict inequality. |
+| `research_public/perceptronFixed/Lean/SpinGlass/Defs.lean` | Use the typeclass evaluation lemma for sums of continuous linear maps. Use the typeclass evaluation lemma for scalar multiples of continuous linear maps. Use the typeclass evaluation lemma for negation of continuous linear maps. |
+| `research_public/perceptronFixed/Lean/SpinGlass/KS_inequality.lean` | Use the upstream positivity lemma for `artanh` directly. |
+| `research_public/perceptronFixed/Lean/SpinGlass/Mathlib/MeasureTheory/ParametricDominatedConvergence.lean` | Use the replacement for the removed real star-order module. |
+| `research_public/perceptronFixed/Lean/SpinGlass/Mathlib/ParametricDominatedConvergence.lean` | Use the replacement for the removed real star-order module. |
+| `research_public/perceptronFixed/Lean/SpinGlass/Mathlib/Probability/Distributions/GaussianIntegrationByParts.lean` | Use the replacement for the removed real star-order module. Use the current integrability name for finite sums. |
+| `research_public/perceptronFixed/Lean/SpinGlass/Mathlib/Probability/Distributions/Gaussian_IBP_Hilbert.lean` | Use the current finite-sum integral or integrability names. Use the current continuity lemma for finite sums. Use the typeclass evaluation lemma for sums of continuous linear maps. |
+| `research_public/perceptronFixed/Lean/SpinGlass/Replicas.lean` | Use the current finite-sum integral or integrability names. Use the typeclass evaluation lemma for sums of continuous linear maps. Use the typeclass evaluation lemma for scalar multiples of continuous linear maps. Use the current derivative lemmas for finite products. |
+| `research_public/perceptronFixed/Lean/Theorem1/Theorem.lean` | Use the current integrability name for finite sums. Use `NNReal` extensionality for Gaussian variance. |
+| `research_public/perceptronFixed/Lean/conditionalGaussianMoments/cGM.lean` | Use the current integrability name for finite sums. Pass the integrands explicitly to the finite-sum and integration congruence lemmas. |
+| `research_public/perceptronFixed/Lean/rational_function_bound/RatioBound.lean` | Pass the concave maximum lemma arguments positionally after their name change. |
+
+---
+
 # Lean workspace migration, 2026-11-07
 
 Validation is in progress. The dependency configuration is migrated; this is not yet a claim that all research sources compile.

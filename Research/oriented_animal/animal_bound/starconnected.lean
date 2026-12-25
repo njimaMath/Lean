@@ -1,4 +1,5 @@
 import Mathlib
+import Lean.LibrarySuggestions.Default
 
 namespace OrientedAnimal
 namespace AnimalBound

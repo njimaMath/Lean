@@ -360,14 +360,14 @@ lemma ae_eq_const_of_invariant
     ∃ c : ℝ, g =ᵐ[μ] fun _ => c := by
   classical
   have hPre : PreErgodic T μ := by
-    apply PreErgodic.of_preimage_eq hT.quasiMeasurePreserving
+    apply PreErgodic.of_preimage_eq_of_measurable hT.measurable hT.quasiMeasurePreserving
     intro s hs hTs
     rcases hErg s hs hTs with hs0 | hs1
     · -- `s` is a.e. empty
-      refine (eventuallyConst_set'.2 ?_)
+      refine (eventuallyEmptyOrUniv_iff'.2 ?_)
       exact Or.inl (ae_eq_empty.2 hs0)
     · -- `s` is a.e. full
-      refine (eventuallyConst_set'.2 ?_)
+      refine (eventuallyEmptyOrUniv_iff'.2 ?_)
       have hscompl0 : μ sᶜ = 0 := (prob_compl_eq_zero_iff (μ := μ) hs).2 hs1
       exact Or.inr (ae_eq_univ.2 hscompl0)
   have hErg' : Ergodic T μ := by
