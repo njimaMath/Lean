@@ -16,15 +16,15 @@ package NjimaLean where
 require SYKBlueprint from "SYK_CLT/Blueprint"
 
 require VersoBlueprint from git
-  "https://github.com/leanprover/verso-blueprint" @ "4943d3335ffa9221a39949e60836a8ad5dc2a456"
+  "https://github.com/leanprover/verso-blueprint" @ "c244a3cf56876a49cc5268709a9397b2c5aefd07"
 
--- Preserve the parser's extern_lib linkage in Verso's Windows shared library.
+-- Use Blueprint's self-contained Markdown parser library on all platforms.
 require MD4Lean from git
-  "https://github.com/acmepjz/md4lean" @ "6a3fb240133bcb7e1a066fdc784b3fdc304e3fc5"
+  "https://github.com/acmepjz/md4lean" @ "1651a1ae9f51979811c934203503a2c383c79d3e"
 
 -- Keep Mathlib last so its compatible transitive revisions take precedence.
 require mathlib from git
-  "https://github.com/leanprover-community/mathlib4" @ "v4.35.0"
+  "https://github.com/leanprover-community/mathlib4" @ "v4.37.1"
 
 lean_lib DisjointPaths where
   srcDir := "Research"
